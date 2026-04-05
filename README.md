@@ -287,7 +287,7 @@ chrome://extensions
 
 ### Method 2: Download ZIP
 
-1. Download the latest release from [Releases](https://github.com/yourusername/thoughtz/releases)
+1. Download the latest release from [Releases](https://github.com/ShreyashGawas777/thoughtz/releases)
 2. Unzip the file
 3. Follow steps 2–5 above
 
@@ -398,7 +398,7 @@ If THOUGHTZ saved your flow state even once, consider giving it a ⭐
 
 <br />
 
-[![Star on GitHub](https://img.shields.io/github/stars/yourusername/thoughtz?style=social)](https://github.com/yourusername/thoughtz)
+[![Star on GitHub](https://img.shields.io/github/stars/ShreyashGawas777/thoughtz?style=social)](https://github.com/yourusername/thoughtz)
 
 <br />
 
