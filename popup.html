@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>THOUGHTZ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <style>
+    /* ─── RESET & BASE ──────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0D0D0F;
+      --surface:   #141417;
+      --surface2:  #1C1C21;
+      --border:    #2A2A32;
+      --border2:   #36363F;
+      --text:      #F0EEE8;
+      --text-muted:#7A7880;
+      --text-dim:  #4A4852;
+      --accent:    #FF6B35;
+      --accent2:   #FF9A5C;
+      --save:      #4ECDC4;
+      --save2:     #7EE8E2;
+      --pin:       #FFD166;
+      --danger:    #FF3B30;
+      --radius:    12px;
+      --radius-sm: 8px;
+    }
+
+    html, body {
+      width: 360px;
+      height: 520px;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+    }
+
+    /* ─── SCREEN SYSTEM ─────────────────────────────── */
+    .screen {
+      position: absolute;
+      inset: 0;
+      width: 360px;
+      height: 520px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .screen.active {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateY(0);
+    }
+    .screen.exit {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+
+    /* ─── SHARED COMPONENTS ─────────────────────────── */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px 12px;
+      flex-shrink: 0;
+    }
+    .wordmark {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: var(--text-muted);
+    }
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      padding: 4px 0;
+      transition: color 0.15s;
+    }
+    .back-btn:hover { color: var(--text); }
+    .back-btn svg { width: 14px; height: 14px; }
+
+    /* ─── SCREEN 1: HUB ─────────────────────────────── */
+    #screen-hub {
+      background: var(--bg);
+    }
+    .hub-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      padding: 0 32px 40px;
+    }
+    .hub-title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .hub-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-align: center;
+      margin-bottom: 52px;
+      line-height: 1.6;
+    }
+    .hub-btns {
+      display: flex;
+      gap: 16px;
+      width: 100%;
+    }
+    .hub-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 16px;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, transform 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+    .hub-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 60%, rgba(255,255,255,0.03));
+      pointer-events: none;
+    }
+    .hub-btn:hover {
+      background: var(--surface2);
+      border-color: var(--border2);
+      transform: translateY(-2px);
+    }
+    .hub-btn:active { transform: translateY(0); }
+    .hub-btn-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hub-btn-icon.capture { background: rgba(255,107,53,0.12); }
+    .hub-btn-icon.vault   { background: rgba(78,205,196,0.12); }
+    .hub-btn-icon svg { width: 26px; height: 26px; }
+    .hub-btn-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .hub-hint {
+      margin-top: 28px;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+      text-align: center;
+    }
+
+    /* ─── SCREEN 2: CAPTURE ─────────────────────────── */
+    #screen-capture {
+      background: var(--bg);
+    }
+    .capture-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 0 20px 0;
+      gap: 0;
+      overflow: hidden;
+    }
+    .capture-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+    #thought-input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13.5px;
+      font-weight: 300;
+      line-height: 1.7;
+      resize: none;
+      outline: none;
+      transition: border-color 0.18s;
+      caret-color: var(--accent);
+    }
+    #thought-input::placeholder {
+      color: var(--text-dim);
+      font-style: italic;
+    }
+    #thought-input:focus {
+      border-color: var(--border2);
+    }
+    .char-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      text-align: right;
+      margin-top: 6px;
+      transition: color 0.2s;
+    }
+    .char-count.warn { color: var(--accent); }
+    .capture-actions {
+      display: flex;
+      gap: 10px;
+      padding: 14px 0 20px;
+      flex-shrink: 0;
+    }
+    .btn-burn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(255,107,53,0.1);
+      border: 1px solid rgba(255,107,53,0.25);
+      border-radius: var(--radius-sm);
+      color: var(--accent);
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 13px;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    }
+    .btn-burn:hover {
+      background: rgba(255,107,53,0.18);
+      border-color: rgba(255,107,53,0.45);
+    }
+    .btn-burn:active { transform: scale(0.97); }
+    .btn-save {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(78,205,196,0.1);
+      border: 1px solid rgba(78,205,196,0.25);
+      border-radius: var(--radius-sm);
+      color: var(--save);
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 13px;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    }
+    .btn-save:hover {
+      background: rgba(78,205,196,0.18);
+      border-color: rgba(78,205,196,0.45);
+    }
+    .btn-save:active { transform: scale(0.97); }
+    .btn-burn svg, .btn-save svg { width: 15px; height: 15px; }
+
+    /* ─── FIRE OVERLAY ──────────────────────────────── */
+    #fire-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: #0D0D0F;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    #fire-overlay.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .fire-stage {
+      position: relative;
+      width: 120px;
+      height: 140px;
+      margin-bottom: 24px;
+    }
+    /* CSS-only fire — layered animated blobs */
+    .flame {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 50% 50% 20% 20%;
+      transform-origin: bottom center;
+    }
+    .flame-1 {
+      width: 60px; height: 90px;
+      background: linear-gradient(to top, #FF6B35, #FF9A5C, #FFD166);
+      animation: flicker1 0.35s ease-in-out infinite alternate;
+      left: 50%; transform: translateX(-50%);
+    }
+    .flame-2 {
+      width: 40px; height: 70px;
+      background: linear-gradient(to top, #FF3B30, #FF6B35, #FF9A5C);
+      animation: flicker2 0.28s ease-in-out infinite alternate;
+      left: 42%; 
+    }
+    .flame-3 {
+      width: 36px; height: 60px;
+      background: linear-gradient(to top, #CC2A20, #FF4520, #FF7A40);
+      animation: flicker3 0.32s ease-in-out infinite alternate;
+      left: 54%;
+    }
+    .flame-4 {
+      width: 24px; height: 45px;
+      background: linear-gradient(to top, #FF6B35, #FFD166, #FFFACD);
+      animation: flicker1 0.22s ease-in-out infinite alternate;
+      left: 48%;
+      opacity: 0.9;
+    }
+    .ember {
+      position: absolute;
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: var(--accent2);
+      animation: ember-rise 1.2s ease-out infinite;
+    }
+    .ember:nth-child(5) { left: 30%; animation-delay: 0s; }
+    .ember:nth-child(6) { left: 55%; animation-delay: 0.3s; width: 3px; height: 3px; }
+    .ember:nth-child(7) { left: 70%; animation-delay: 0.6s; width: 2px; height: 2px; background: var(--pin); }
+    .ember:nth-child(8) { left: 20%; animation-delay: 0.9s; width: 3px; height: 3px; }
+    .fire-text {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      color: var(--text-dim);
+      animation: fire-text-pulse 0.8s ease-in-out infinite alternate;
+    }
+    @keyframes flicker1 {
+      from { transform: translateX(-50%) scaleX(1) scaleY(1) rotate(-2deg); }
+      to   { transform: translateX(-50%) scaleX(0.92) scaleY(1.06) rotate(2deg); }
+    }
+    @keyframes flicker2 {
+      from { transform: scaleX(1) scaleY(1) rotate(3deg); }
+      to   { transform: scaleX(0.88) scaleY(1.1) rotate(-3deg); }
+    }
+    @keyframes flicker3 {
+      from { transform: scaleX(1) rotate(-4deg); }
+      to   { transform: scaleX(0.9) scaleY(1.08) rotate(4deg); }
+    }
+    @keyframes ember-rise {
+      0%   { bottom: 10px; opacity: 1; transform: translateX(0); }
+      100% { bottom: 120px; opacity: 0; transform: translateX(calc((var(--dx, 1)) * 20px)); }
+    }
+    @keyframes fire-text-pulse {
+      from { opacity: 0.4; }
+      to   { opacity: 0.9; }
+    }
+
+    /* ─── SCREEN 3: VAULT ───────────────────────────── */
+    #screen-vault {
+      background: var(--bg);
+    }
+    .vault-header {
+      padding: 0 20px 12px;
+      flex-shrink: 0;
+    }
+    .vault-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .vault-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .vault-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+    .vault-list-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 20px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border2) transparent;
+    }
+    .vault-list-wrap::-webkit-scrollbar { width: 4px; }
+    .vault-list-wrap::-webkit-scrollbar-track { background: transparent; }
+    .vault-list-wrap::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+    .vault-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .vault-item:last-child { border-bottom: none; }
+    .vault-item:hover { opacity: 0.75; }
+    .vault-item.pinned .vault-item-pin { display: block; }
+    .vault-item-pin {
+      display: none;
+      color: var(--pin);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .vault-item-pin svg { width: 12px; height: 12px; }
+    .vault-item-body { flex: 1; min-width: 0; }
+    .vault-item-preview {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      font-weight: 300;
+      color: var(--text);
+      line-height: 1.5;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 5px;
+    }
+    .vault-item-meta {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+    }
+    .vault-item-arrow {
+      color: var(--text-dim);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .vault-item-arrow svg { width: 14px; height: 14px; }
+    .vault-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--text-dim);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      text-align: center;
+      padding-bottom: 40px;
+    }
+    .vault-empty svg { width: 36px; height: 36px; opacity: 0.3; }
+    .vault-footer {
+      padding: 12px 20px 16px;
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+    }
+    .btn-export {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 10px;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s;
+    }
+    .btn-export:hover {
+      background: var(--surface);
+      border-color: var(--border2);
+    }
+    .btn-export svg { width: 13px; height: 13px; }
+
+    /* ─── SCREEN 4: DETAIL ──────────────────────────── */
+    #screen-detail {
+      background: var(--bg);
+    }
+    .detail-meta {
+      padding: 0 20px 12px;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+    }
+    .detail-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 20px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border2) transparent;
+    }
+    .detail-body::-webkit-scrollbar { width: 4px; }
+    .detail-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+    .detail-text {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      font-weight: 300;
+      line-height: 1.8;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .detail-actions {
+      display: flex;
+      gap: 10px;
+      padding: 14px 20px 20px;
+      flex-shrink: 0;
+    }
+    .btn-pin {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(255,209,102,0.08);
+      border: 1px solid rgba(255,209,102,0.2);
+      border-radius: var(--radius-sm);
+      color: var(--pin);
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 12px;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    }
+    .btn-pin:hover { background: rgba(255,209,102,0.15); border-color: rgba(255,209,102,0.4); }
+    .btn-pin:active { transform: scale(0.97); }
+    .btn-pin.pinned {
+      background: rgba(255,209,102,0.18);
+      border-color: rgba(255,209,102,0.5);
+    }
+    .btn-pin svg { width: 14px; height: 14px; }
+    .btn-burn-detail {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(255,107,53,0.1);
+      border: 1px solid rgba(255,107,53,0.25);
+      border-radius: var(--radius-sm);
+      color: var(--accent);
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 12px;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    }
+    .btn-burn-detail:hover { background: rgba(255,107,53,0.18); border-color: rgba(255,107,53,0.45); }
+    .btn-burn-detail:active { transform: scale(0.97); }
+    .btn-burn-detail svg { width: 14px; height: 14px; }
+
+    /* ─── TOAST ─────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 100px;
+      padding: 8px 18px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 500;
+      pointer-events: none;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── SCREEN 1: HUB ──────────────────────────────────── -->
+<div id="screen-hub" class="screen active">
+  <div class="top-bar">
+    <span class="wordmark">THOUGHTZ</span>
+  </div>
+  <div class="hub-body">
+    <div class="hub-title">Clear Your Mind.</div>
+    <div class="hub-sub">Capture the thought.<br>Burn it or save it. Get back to work.</div>
+    <div class="hub-btns">
+      <button class="hub-btn" id="btn-go-capture">
+        <div class="hub-btn-icon capture">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FF6B35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/>
+          </svg>
+        </div>
+        <span class="hub-btn-label">CAPTURE</span>
+      </button>
+      <button class="hub-btn" id="btn-go-vault">
+        <div class="hub-btn-icon vault">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#4ECDC4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+        </div>
+        <span class="hub-btn-label">VAULT</span>
+      </button>
+    </div>
+    <div class="hub-hint">⌘⇧T to open anywhere</div>
+  </div>
+</div>
+
+<!-- ─── SCREEN 2: CAPTURE ──────────────────────────────── -->
+<div id="screen-capture" class="screen">
+  <div class="top-bar">
+    <button class="back-btn" id="btn-capture-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      BACK
+    </button>
+    <span class="wordmark">THOUGHTZ</span>
+  </div>
+  <div class="capture-body">
+    <div class="capture-label">// WHAT'S ON YOUR MIND?</div>
+    <textarea id="thought-input" placeholder="Type the thought pulling you away... get it out, then let it go." maxlength="2000" spellcheck="false"></textarea>
+    <div class="char-count"><span id="char-num">0</span> / 2000</div>
+    <div class="capture-actions">
+      <button class="btn-burn" id="btn-burn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+          <path d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"/>
+        </svg>
+        BURN IT
+      </button>
+      <button class="btn-save" id="btn-save">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+          <polyline points="17 21 17 13 7 13 7 21"/>
+          <polyline points="7 3 7 8 15 8"/>
+        </svg>
+        SAVE IT
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SCREEN 3: VAULT ────────────────────────────────── -->
+<div id="screen-vault" class="screen">
+  <div class="top-bar">
+    <button class="back-btn" id="btn-vault-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      BACK
+    </button>
+    <span class="wordmark">THOUGHTZ</span>
+  </div>
+  <div class="vault-header">
+    <div class="vault-title-row">
+      <span class="vault-title">Saved Thoughts</span>
+      <span class="vault-count" id="vault-count">0 thoughts</span>
+    </div>
+  </div>
+  <div class="vault-list-wrap" id="vault-list">
+    <!-- populated by JS -->
+  </div>
+  <div class="vault-footer">
+    <button class="btn-export" id="btn-export">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      EXPORT AS TXT
+    </button>
+  </div>
+</div>
+
+<!-- ─── SCREEN 4: DETAIL ───────────────────────────────── -->
+<div id="screen-detail" class="screen">
+  <div class="top-bar">
+    <button class="back-btn" id="btn-detail-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      VAULT
+    </button>
+    <span class="wordmark">THOUGHTZ</span>
+  </div>
+  <div class="detail-meta" id="detail-meta"></div>
+  <div class="detail-body">
+    <div class="detail-text" id="detail-text"></div>
+  </div>
+  <div class="detail-actions">
+    <button class="btn-pin" id="btn-pin">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="17" x2="12" y2="22"/>
+        <path d="M5 17h14v-1.76a2 2 0 00-1.11-1.79l-1.78-.9A2 2 0 0115 10.76V6h1a2 2 0 000-4H8a2 2 0 000 4h1v4.76a2 2 0 01-1.11 1.79l-1.78.9A2 2 0 005 15.24V17z"/>
+      </svg>
+      <span id="pin-label">PIN</span>
+    </button>
+    <button class="btn-burn-detail" id="btn-burn-detail">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/>
+        <path d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"/>
+      </svg>
+      BURN
+    </button>
+  </div>
+</div>
+
+<!-- ─── FIRE OVERLAY ───────────────────────────────────── -->
+<div id="fire-overlay">
+  <div class="fire-stage">
+    <div class="flame flame-1"></div>
+    <div class="flame flame-2"></div>
+    <div class="flame flame-3"></div>
+    <div class="flame flame-4"></div>
+    <div class="ember" style="--dx:1"></div>
+    <div class="ember" style="--dx:-1.5"></div>
+    <div class="ember" style="--dx:2"></div>
+    <div class="ember" style="--dx:-0.8"></div>
+  </div>
+  <div class="fire-text">THOUGHT CREMATED</div>
+</div>
+
+<!-- ─── TOAST ──────────────────────────────────────────── -->
+<div id="toast"></div>
+
+<script src="popup.js"></script>
+</body>
+</html>
